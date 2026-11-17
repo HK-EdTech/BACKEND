@@ -45,7 +45,7 @@ class ScanAndMarkUploadingService:
                 "homework_type": homework_type,
                 "marking_scheme_id": marking_scheme_id,
                 "has_marking_scheme": has_marking_scheme,
-                "status": "prepare_upload",
+                "status": "draft",
                 "question_text": criteria.extra_information.questions,
                 "marking_guidance": criteria.extra_information.marking_guidance,
                 "marking_answers": criteria.extra_information.marking_answers,
@@ -194,9 +194,9 @@ class ScanAndMarkUploadingService:
         if not await self.storage_object_exists(document.file_path):
             raise HTTPException(status_code=409, detail="Question PDF is not available in storage yet")
         await self.db.homework_question_document.update(
-            where={"id": document_id}, data={"status": "ocr", "err": None}
+            where={"id": document_id}, data={"status": "raw_homework_processing", "err": None}
         )
-        return {"question_document_id": document_id, "status": "ocr"}
+        return {"question_document_id": document_id, "status": "raw_homework_processing"}
 
     async def set_question_document_err(self, document_id: str, teacher_id: str, err: str) -> dict:
         await self._owned_question_document(document_id, teacher_id)
@@ -204,7 +204,7 @@ class ScanAndMarkUploadingService:
         return {"question_document_id": document_id, "err": err}
 
     async def confirm_submission_upload(self, submission_id: str, teacher_id: str) -> dict:
-        """On upload confirmation, move ONLY the submission to the 'ocr' phase.
+        """On upload confirmation, move ONLY the submission to raw homework processing.
         The homework status is left unchanged (no coarse phase marker).
         Returns {submission_id, homework_id, homework_status}."""
         submission = await self.db.homework_submission_onetime.find_unique(where={"id": submission_id})
@@ -225,7 +225,7 @@ class ScanAndMarkUploadingService:
             )
 
         await self.db.homework_submission_onetime.update(
-            where={"id": submission_id}, data={"status": "ocr"}
+            where={"id": submission_id}, data={"status": "raw_homework_processing"}
         )
 
         return {
@@ -235,7 +235,7 @@ class ScanAndMarkUploadingService:
         }
 
     async def confirm_marking_scheme_upload(self, marking_scheme_id: str, teacher_id: str) -> dict:
-        """On upload confirmation, move the marking scheme to the 'ocr' phase.
+        """On upload confirmation, move the marking scheme to raw homework processing.
         Ownership is verified via the homework that references this marking scheme."""
         homework = await self.db.homework.find_first(
             where={"marking_scheme_id": marking_scheme_id, "teacher_id": teacher_id}
@@ -246,9 +246,9 @@ class ScanAndMarkUploadingService:
                 detail="Marking scheme not found",
             )
         await self.db.marking_scheme.update(
-            where={"id": marking_scheme_id}, data={"status": "ocr"}
+            where={"id": marking_scheme_id}, data={"status": "raw_homework_processing"}
         )
-        return {"marking_scheme_id": marking_scheme_id, "status": "ocr"}
+        return {"marking_scheme_id": marking_scheme_id, "status": "raw_homework_processing"}
 
     async def set_submission_err(self, submission_id: str, teacher_id: str, err: str) -> dict:
         """Set a submission's err (e.g. 'uploading' when the file upload failed). Ownership via its homework."""

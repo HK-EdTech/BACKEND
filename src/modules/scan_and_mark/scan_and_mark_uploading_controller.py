@@ -236,7 +236,7 @@ async def retry_check_storage(request: Request, body: RetryCheckStorageRequest):
 
 @router.patch("/submissions/{submission_id}/confirm")
 async def confirm_submission(submission_id: str, request: Request):
-    """Confirm one submission's upload — moves it and its homework to the 'ocr' phase."""
+    """Confirm one submission's upload — moves only the submission to raw homework processing."""
     teacher_id = request.state.user.get("sub")
     service = ScanAndMarkUploadingService(prisma_client)
     return await service.confirm_submission_upload(submission_id, teacher_id)
@@ -244,7 +244,7 @@ async def confirm_submission(submission_id: str, request: Request):
 
 @router.patch("/marking-scheme/{marking_scheme_id}/confirm")
 async def confirm_marking_scheme(marking_scheme_id: str, request: Request):
-    """Confirm the marking scheme's upload — moves it to the 'ocr' phase."""
+    """Confirm the marking scheme's upload — moves it to raw homework processing."""
     teacher_id = request.state.user.get("sub")
     service = ScanAndMarkUploadingService(prisma_client)
     return await service.confirm_marking_scheme_upload(marking_scheme_id, teacher_id)

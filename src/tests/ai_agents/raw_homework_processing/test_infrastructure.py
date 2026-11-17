@@ -49,7 +49,7 @@ class InfrastructureTests(unittest.IsolatedAsyncioTestCase):
     def homework_fixture(self):
         document = SimpleNamespace(
             id="document-1", file_name="questions.pdf", file_path="homework/questions.pdf",
-            content_type="application/pdf", checksum="checksum", status="ocr", err=None,
+            content_type="application/pdf", checksum="checksum", status="raw_homework_processing", err=None,
             student_name="Student",
         )
         homework = SimpleNamespace(
