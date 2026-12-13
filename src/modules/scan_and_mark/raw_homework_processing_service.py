@@ -14,6 +14,31 @@ class RawHomeworkProcessingService:
         self.db = db
 
     @staticmethod
+    def _conversation_response(conversation_id: str, state: dict) -> dict:
+        messages = state["messages"]
+        return {
+            "conversation_id": conversation_id,
+            "response": messages[-1].content if messages else None,
+            "tasks": state["tasks"],
+        }
+
+    async def _saved_conversation(self, conversation_id: str, graph) -> dict:
+        snapshot = await graph.aget_state({"configurable": {"thread_id": conversation_id}})
+        # A saved ID can precede the first checkpoint. Never start a second run
+        # when another request is starting, or implicitly resume failed work.
+        if not snapshot.values:
+            raise HTTPException(
+                status_code=409,
+                detail="Conversation has no saved graph state; processing may be starting or may have failed before its first checkpoint",
+            )
+        if snapshot.next:
+            raise HTTPException(
+                status_code=409,
+                detail="Conversation processing is still running or has unfinished execution",
+            )
+        return self._conversation_response(conversation_id, snapshot.values)
+
+    @staticmethod
     def _document(record) -> dict:
         # Records exist before the browser finishes its storage PUT. Reject
         # unfinished or failed uploads rather than process a partial homework.
@@ -48,11 +73,16 @@ class RawHomeworkProcessingService:
         if homework is None:
             raise HTTPException(status_code=404, detail="Homework not found")
 
+        if homework.conversation_id:
+            return await self._saved_conversation(homework.conversation_id, homework_marking_graph)
+
+        # Validate upload readiness, but give this task only submission identities.
+        # Submission file references are excluded from the demo processing inputs.
         submissions = [
-            {**self._document(record), "student_name": record.student_name}
+            {"id": self._document(record)["id"]}
             for record in homework.homework_submission_onetime or []
         ] + [
-            {**self._document(record), "student_id": record.student_id}
+            {"id": self._document(record)["id"]}
             for record in homework.homework_submission_class or []
         ]
         if not submissions:
@@ -85,6 +115,22 @@ class RawHomeworkProcessingService:
             },
         }
         conversation_id = str(uuid4())
+        # Claim the homework only while its ID is unset. Concurrent starts must
+        # use the winning request's conversation rather than create another one.
+        claimed = await self.db.homework.update_many(
+            where={"id": homework_id, "teacher_id": teacher_id, "conversation_id": None},
+            data={"conversation_id": conversation_id},
+        )
+        if not claimed:
+            current = await self.db.homework.find_first(
+                where={"id": homework_id, "teacher_id": teacher_id},
+            )
+            if current is None:
+                raise HTTPException(status_code=404, detail="Homework not found")
+            if not current.conversation_id:
+                raise HTTPException(status_code=409, detail="Homework conversation changed; please retry")
+            return await self._saved_conversation(current.conversation_id, homework_marking_graph)
+
         result = await homework_marking_graph.ainvoke(
             {"messages": [], "tasks": [], "coordinator_decision": None},
             config={"configurable": {
@@ -93,9 +139,4 @@ class RawHomeworkProcessingService:
                 "initial_task_inputs": initial_task_inputs,
             }},
         )
-        messages = result["messages"]
-        return {
-            "conversation_id": conversation_id,
-            "response": messages[-1].content if messages else None,
-            "tasks": result["tasks"],
-        }
+        return self._conversation_response(conversation_id, result)

@@ -29,7 +29,7 @@ from .ocrs.models.GoogleCloudVisionAPI import GoogleCloudVisionAPI
 from .modules.profile.profile_controller import router as profile_router
 from .modules.homework.homework_controller import router as homework_router
 from .modules.scan_and_mark.scan_and_mark_uploading_controller import router as scan_and_mark_uploading_router
-from .modules.raw_homework_processing.raw_homework_processing_controller import router as raw_homework_router
+from .modules.scan_and_mark.raw_homework_processing_controller import router as raw_homework_router
 # from .modules.class.class_controller import router as class_router
 import importlib
 class_router = importlib.import_module(".modules.class.class_controller", package=__package__).router

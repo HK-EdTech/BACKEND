@@ -610,6 +610,7 @@ model role_module_perm {
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model homework {
   id                            String                         @id(map: "homeworks_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversation_id               String?                        @unique @db.Uuid
   title                         String?
   subject                       String?
   class_id                      String?                        @db.Uuid
