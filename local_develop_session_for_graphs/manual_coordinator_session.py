@@ -65,6 +65,7 @@ async def main(agent_configuration: AgentConfiguration, thread_id: str | None = 
                 "resuming interrupted execution is not supported by this session."
             )
         first_turn = not snapshot.values
+        timeline = [] if first_turn else snapshot.values["timeline"]
 
         print(f"Conversation: {conversation_id}")
         print("Reuse it after restarting with --thread-id <conversation-id>.")
@@ -77,7 +78,13 @@ async def main(agent_configuration: AgentConfiguration, thread_id: str | None = 
             if not user_message:
                 continue
 
-            state = {"messages": [HumanMessage(content=user_message)]}
+            human_message = HumanMessage(id=str(uuid4()), content=user_message)
+            state = {
+                "timeline": [
+                    *timeline,
+                    {"id": human_message.id, "kind": "message", "message": human_message},
+                ],
+            }
             if first_turn:
                 # Initialize only a new thread; preserve existing saved tasks
                 # and decisions when reopening a conversation.
@@ -85,7 +92,8 @@ async def main(agent_configuration: AgentConfiguration, thread_id: str | None = 
 
             result = await graph.ainvoke(state, config=config)
             first_turn = False
-            messages = result["messages"]
+            timeline = result["timeline"]
+            messages = [entry["message"] for entry in timeline if entry["kind"] == "message"]
             print(f"Assistant> {messages[-1].content}")
 
 

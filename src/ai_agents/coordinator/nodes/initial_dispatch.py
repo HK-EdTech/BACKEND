@@ -27,12 +27,12 @@ def build_initial_dispatch(
         # Starting a task through this entry path requires a fresh conversation;
         # it must not replace tasks or bypass an existing conversation's routing.
         if (
-            state["messages"]
+            state["timeline"]
             or state["tasks"]
             or state["coordinator_decision"] is not None
         ):
             raise ValueError(
-                "Initial dispatch requires empty messages, empty tasks, "
+                "Initial dispatch requires an empty timeline, empty tasks, "
                 "and no coordinator decision"
             )
 

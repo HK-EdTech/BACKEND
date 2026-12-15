@@ -69,7 +69,11 @@ class InfrastructureTests(unittest.IsolatedAsyncioTestCase):
             find_first=AsyncMock(return_value=homework), update_many=AsyncMock(return_value=1),
         ))
         saved_state = {
-            "messages": [AIMessage(content="Review is ready.")], "tasks": [{"task_id": "task-1"}],
+            "timeline": [{
+                "id": "reply-1", "kind": "message",
+                "message": AIMessage(id="reply-1", content="Review is ready."),
+            }],
+            "tasks": [{"task_id": "task-1"}],
         }
         graph = SimpleNamespace(
             ainvoke=AsyncMock(return_value=saved_state),
@@ -87,7 +91,7 @@ class InfrastructureTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(db.homework.find_first.call_args.kwargs["where"],
                          {"id": homework.id, "teacher_id": teacher_id})
         state = graph.ainvoke.call_args.args[0]
-        self.assertEqual(state, {"messages": [], "tasks": [], "coordinator_decision": None})
+        self.assertEqual(state, {"timeline": [], "tasks": [], "coordinator_decision": None})
         runtime = graph.ainvoke.call_args.kwargs["config"]["configurable"]
         self.assertEqual(runtime["thread_id"], result["conversation_id"])
         self.assertEqual(str(UUID(result["conversation_id"])), result["conversation_id"])

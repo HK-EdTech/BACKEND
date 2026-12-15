@@ -1,5 +1,7 @@
 """Prepare a selected task for execution."""
 
+from uuid import uuid4
+
 from ..state import CoordinatorState, Task
 from ..agent_configuration import TaskStatus
 
@@ -33,5 +35,14 @@ def dispatch_task(state: CoordinatorState) -> dict:
             if record["task_id"] == task.task_id
             else record
             for record in state["tasks"]
-        ]
+        ],
+        "timeline": [
+            *state.get("timeline", []),
+            {
+                "id": str(uuid4()),
+                "kind": "task_started",
+                "task_id": task.task_id,
+                "label": f"Running: {task.title}",
+            },
+        ],
     }

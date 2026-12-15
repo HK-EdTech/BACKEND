@@ -1,10 +1,9 @@
 """Task contracts and shared coordinator graph state."""
 
-from typing import Annotated, Literal, TypedDict
+from typing import Literal, TypedDict
 from uuid import uuid4
 
 from langchain_core.messages import AnyMessage
-from langgraph.graph.message import add_messages
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 from .agent_configuration import TaskStatus
@@ -174,7 +173,26 @@ class DecisionEnvelope(TypedDict):
     validation_error: DecisionValidationError
 
 
+class MessageTimelineEntry(TypedDict):
+    id: str
+    kind: Literal["message"]
+    message: AnyMessage
+
+
+class TaskStartedTimelineEntry(TypedDict):
+    # Each dispatch gets a new entry ID, including reruns of the same task.
+    id: str
+    kind: Literal["task_started"]
+    task_id: str
+    # Snapshot the display text so later task edits cannot rewrite history.
+    label: str
+
+
+TimelineEntry = MessageTimelineEntry | TaskStartedTimelineEntry
+
+
 class CoordinatorState(TypedDict):
-    messages: Annotated[list[AnyMessage], add_messages]
+    # List order is display order. Nodes preserve prior entries when appending.
+    timeline: list[TimelineEntry]
     tasks: list[dict[str, JsonValue]]
     coordinator_decision: DecisionEnvelope | None
