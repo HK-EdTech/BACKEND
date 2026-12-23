@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
@@ -50,8 +51,10 @@ class AgentConfiguration:
 def _build_raw_homework_handler():
     # Defer the import: the subgraph's task state uses TaskStatus above.
     from .raw_homework_processing import build_raw_homework_graph
+    from ..llm import make_llm_factory
 
-    return build_raw_homework_graph()
+    llm_factory = make_llm_factory(os.getenv("OPENROUTER_API_KEY", ""))
+    return build_raw_homework_graph(llm_factory)
 
 
 HOMEWORK_MARKING_TASK_REGISTRY: dict[str, TaskDefinition] = {

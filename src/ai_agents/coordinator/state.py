@@ -13,6 +13,13 @@ class Contract(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class TaskIssue(Contract):
+    """One issue occurrence; its code identifies a task's issue catalog entry."""
+
+    issue_id: str = Field(default_factory=lambda: str(uuid4()), min_length=1)
+    code: str = Field(min_length=1)
+
+
 class Task(Contract):
     task_id: str = Field(default_factory=lambda: str(uuid4()))
     task_type: str = Field(min_length=1)
@@ -25,9 +32,9 @@ class Task(Contract):
     result: JsonValue = None
     guidance: list[str] = Field(default_factory=list)
 
-    mild_issues: list[dict[str, JsonValue]] = Field(default_factory=list)
-    moderate_issues: list[dict[str, JsonValue]] = Field(default_factory=list)
-    severe_issues: list[dict[str, JsonValue]] = Field(default_factory=list)
+    mild_issues: list[TaskIssue] = Field(default_factory=list)
+    moderate_issues: list[TaskIssue] = Field(default_factory=list)
+    severe_issues: list[TaskIssue] = Field(default_factory=list)
     error: str | None = None
 
     @model_validator(mode="after")

@@ -9,6 +9,8 @@ google-cloud-vision==3.11.0
 # For PyTesseract OCR
 pytesseract==0.3.13
 pillow>=10.0.0
+# Render uploaded criteria PDFs for vision-model input.
+pypdfium2==5.15.2
 #For EasyOCR (Removing this due to size constraints on deployment)
 # easyocr==1.7.1
 # For Prisma ORM and Environment Management
